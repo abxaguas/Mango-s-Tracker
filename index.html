@@ -110,6 +110,16 @@
   .bar .top span:last-child{font-weight:700}
   .bar .track{height:6px;background:var(--pink-soft);border-radius:99px;overflow:hidden}
   .bar .fill{height:100%;background:var(--pink-mid);border-radius:99px}
+  .owe{position:relative;background:var(--card);border:1.5px solid var(--pink-soft);border-radius:22px;padding:18px 20px;margin-bottom:12px}
+  .owe small{font-size:12px;color:var(--muted)}
+  .owe .amt{font-size:28px;font-weight:700;color:var(--out);letter-spacing:-.5px;margin-top:2px}
+  .owe .cnt{font-size:12px;color:var(--muted);margin-top:2px}
+  .owe .eye{background:var(--pink-soft);color:var(--pink)}
+  .due{color:var(--out);font-weight:700}
+  .paidhead{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;
+    font-size:13px;font-weight:700;color:var(--muted);margin:18px 2px 8px;padding:0}
+  .item.paid .meta b{color:var(--muted)}
+  .item.paid .val{color:var(--muted)}
 
   .fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 20px);
     border:0;background:var(--pink);color:#fff;font-size:15px;font-weight:700;padding:14px 28px;border-radius:999px;
@@ -176,8 +186,9 @@
   <div class="sub">
     <button class="chip on" data-m="sum">Summary</button>
     <button class="chip" data-m="hist">History</button>
+    <button class="chip" data-m="pay">To Pay</button>
   </div>
-  <div class="month">
+  <div class="month" id="mMonthBar">
     <button id="mPrev" aria-label="Previous month">‹</button>
     <span id="mLabel"></span>
     <button id="mNext" aria-label="Next month">›</button>
@@ -204,6 +215,18 @@
       <button class="chip" data-f="out">Outgoing</button>
     </div>
     <div class="list" id="list"></div>
+  </div>
+
+  <div id="m-pay" hidden>
+    <div class="owe">
+      <button class="eye" id="eyeBtn2" aria-label="Hide amounts"></button>
+      <small>Still to pay</small>
+      <div class="amt" id="oweTotal">₱0.00</div>
+      <div class="cnt" id="oweCount"></div>
+    </div>
+    <div class="list" id="payList"></div>
+    <button class="paidhead" id="paidToggle" hidden><span id="paidLabel"></span><span id="paidArrow">›</span></button>
+    <div class="list" id="paidList" hidden></div>
   </div>
 </section>
 
@@ -277,6 +300,44 @@
   </form>
 </div>
 
+<!-- To-pay form -->
+<div class="sheet-bg" id="debtBg">
+  <form class="sheet" id="debtForm" autocomplete="off">
+    <h2 id="debtTitle">Add to pay</h2>
+    <label for="dName">What / who</label>
+    <input id="dName" type="text" maxlength="60" placeholder="e.g. Utang kay Ate, Credit card" required>
+    <label for="dAmount">Amount (₱)</label>
+    <input id="dAmount" class="big" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required>
+    <div class="row">
+      <div><label for="dDue">Due date (optional)</label><input id="dDue" type="date"></div>
+      <div><label for="dNote">Note</label><input id="dNote" type="text" maxlength="60" placeholder="Optional"></div>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn danger" id="dDel" hidden>Delete</button>
+      <button type="button" class="btn ghost" data-close="debtBg">Cancel</button>
+      <button type="submit" class="btn primary">Save</button>
+    </div>
+  </form>
+</div>
+
+<!-- Mark as paid -->
+<div class="sheet-bg" id="paidBg">
+  <form class="sheet" id="paidForm" autocomplete="off">
+    <h2 id="paidTitle">Mark as paid</h2>
+    <label for="pAmount">Amount paid (₱)</label>
+    <input id="pAmount" class="big" type="number" inputmode="decimal" step="0.01" min="0.01" required>
+    <div class="row">
+      <div><label for="pDate">Date paid</label><input id="pDate" type="date" required></div>
+      <div><label for="pCat">Category</label><select id="pCat"></select></div>
+    </div>
+    <p class="note">This will be added to that day's Outgoing.</p>
+    <div class="actions">
+      <button type="button" class="btn ghost" data-close="paidBg">Cancel</button>
+      <button type="submit" class="btn primary">Paid ✓</button>
+    </div>
+  </form>
+</div>
+
 <!-- Delete repeating schedule -->
 <div class="sheet-bg" id="delBg">
   <div class="sheet menu">
@@ -295,7 +356,7 @@
     <button class="btn" id="exportBtn">⬇︎ Export backup (.json)</button>
     <button class="btn" id="importBtn">⬆︎ Import backup</button>
     <input type="file" id="fileIn" accept="application/json,.json" hidden>
-    <p class="note">Your money entries and schedules are saved only on this device. Export a backup now and then so you don't lose them.</p>
+    <p class="note">Your money, schedules and to-pay list are saved only on this device. Export a backup now and then so you don't lose them.</p>
     <div class="actions"><button class="btn ghost" data-close="menuBg">Close</button></div>
   </div>
 </div>
@@ -305,7 +366,7 @@ const KEY = 'mangos-tracker-v1';          // money (unchanged so old entries sta
 const EKEY = 'mangos-tracker-events-v1';  // schedule
 const CATS = {
   in:  { Salary:'💼', Freelance:'💻', Gift:'🎁', Allowance:'💝', Other:'✨' },
-  out: { Food:'🍰', Groceries:'🛒', Transport:'🚕', Bills:'🧾', Shopping:'🛍️', Self_care:'🌸', Savings:'🐷', Other:'✨' }
+  out: { Food:'🍰', Groceries:'🛒', Transport:'🚕', Bills:'🧾', Shopping:'🛍️', Self_care:'🌸', Savings:'🐷', Debt:'💳', Other:'✨' }
 };
 const label = c => c.replace('_',' ');
 const peso = n => '₱' + n.toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -318,7 +379,9 @@ function load(k){ try{ return JSON.parse(localStorage.getItem(k)) || []; }catch(
 function store(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ alert('Could not save on this device.'); } }
 function fmtTime(t){ if(!t) return 'All day'; let [h,m]=t.split(':').map(Number); const ap=h<12?'AM':'PM'; h=h%12||12; return `${h}:${String(m).padStart(2,'0')} ${ap}`; }
 
-let items = load(KEY), events = load(EKEY);
+const DKEY = 'mangos-tracker-debts-v1';
+let items = load(KEY), events = load(EKEY), debts = load(DKEY);
+let debtEditingId = null, payingId = null, showPaid = false;
 let hideAmt = (()=>{ try{ return localStorage.getItem('mangos-hide')==='1'; }catch(e){ return false; } })();
 const EYE_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 5.2A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.6 3.5M6.6 6.6C3.7 8.5 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M2 2l20 20"/></svg>';
@@ -336,13 +399,15 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x===b));
   $('page-sched').classList.toggle('on', tab==='sched');
   $('page-money').classList.toggle('on', tab==='money');
-  $('addBtn').textContent = tab==='sched' ? '＋ Add schedule' : '＋ Add money';
+  fabLabel();
   window.scrollTo(0,0);
 });
 document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
   mview = b.dataset.m;
   document.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', x===b));
-  $('m-sum').hidden = mview!=='sum'; $('m-hist').hidden = mview!=='hist';
+  $('m-sum').hidden = mview!=='sum'; $('m-hist').hidden = mview!=='hist'; $('m-pay').hidden = mview!=='pay';
+  $('mMonthBar').hidden = mview==='pay';
+  fabLabel();
 });
 document.querySelectorAll('[data-f]').forEach(c => c.onclick = () => {
   filter = c.dataset.f;
@@ -511,8 +576,8 @@ function renderMoney(){
   const sOut = month.filter(i=>i.type==='out').reduce((a,i)=>a+i.amount,0);
   $('sumIn').textContent = amt(sIn); $('sumOut').textContent = amt(sOut);
   $('bal').textContent = hideAmt ? '₱•••••' : (sIn-sOut<0?'−':'') + peso(Math.abs(sIn-sOut));
-  $('eyeBtn').innerHTML = hideAmt ? EYE_OFF : EYE_OPEN;
-  $('eyeBtn').setAttribute('aria-label', hideAmt ? 'Show amounts' : 'Hide amounts');
+  ['eyeBtn','eyeBtn2'].forEach(id=>{ $(id).innerHTML = hideAmt ? EYE_OFF : EYE_OPEN; $(id).setAttribute('aria-label', hideAmt ? 'Show amounts' : 'Hide amounts'); });
+  renderDebts();
 
   // category bars (outgoing)
   const byCat = {};
@@ -540,6 +605,7 @@ function renderMoney(){
   }
   $('list').innerHTML = html;
 }
+$('eyeBtn2').onclick = ()=>$('eyeBtn').click();
 $('eyeBtn').onclick = ()=>{ hideAmt = !hideAmt; try{ localStorage.setItem('mangos-hide', hideAmt?'1':'0'); }catch(e){} renderMoney(); };
 $('mPrev').onclick = ()=>{ mMonth.setMonth(mMonth.getMonth()-1); renderMoney(); };
 $('mNext').onclick = ()=>{ mMonth.setMonth(mMonth.getMonth()+1); renderMoney(); };
@@ -578,15 +644,99 @@ $('delBtn').onclick = ()=>{
   items = items.filter(i=>i.id!==editingId); store(KEY,items); $('formBg').classList.remove('open'); renderMoney();
 };
 
+/* ---------- to pay ---------- */
+const shortDate = k => new Date(k+'T00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric',year: k.slice(0,4)===today.slice(0,4)?undefined:'numeric'});
+function renderDebts(){
+  const unpaid = debts.filter(d=>!d.paid).sort((a,b)=> (a.due||'9999').localeCompare(b.due||'9999') || a.created-b.created);
+  const paid = debts.filter(d=>d.paid).sort((a,b)=> (b.paidDate||'').localeCompare(a.paidDate||''));
+  const total = unpaid.reduce((a,d)=>a+d.amount,0);
+  $('oweTotal').textContent = amt(total);
+  $('oweCount').textContent = unpaid.length ? `${unpaid.length} item${unpaid.length>1?'s':''} unpaid` : 'All paid 🎉';
+  $('payList').innerHTML = unpaid.length ? unpaid.map(d=>{
+    const over = d.due && d.due < today;
+    const sub = [d.due ? (over?`<span class="due">Overdue · ${shortDate(d.due)}</span>`:`Due ${shortDate(d.due)}`) : '', d.note?esc(d.note):''].filter(Boolean).join(' · ');
+    return `<div class="item" data-debt="${d.id}">
+      <button class="check" data-pay="${d.id}" aria-label="Mark as paid"></button>
+      <div class="meta"><b>${esc(d.name)}</b>${sub?`<small>${sub}</small>`:''}</div>
+      <div class="val out">${amt(d.amount)}</div></div>`;}).join('')
+    : '<div class="empty"><div>🦋</div>Nothing to pay. Yay!</div>';
+  $('paidToggle').hidden = !paid.length;
+  $('paidLabel').textContent = `Paid (${paid.length})`;
+  $('paidArrow').textContent = showPaid ? '⌄' : '›';
+  $('paidList').hidden = !showPaid || !paid.length;
+  $('paidList').innerHTML = paid.map(d=>`<div class="item done paid" data-debt="${d.id}">
+      <button class="check" data-unpay="${d.id}" aria-label="Mark as unpaid">✓</button>
+      <div class="meta"><b>${esc(d.name)}</b><small>Paid ${d.paidDate?shortDate(d.paidDate):''}</small></div>
+      <div class="val">${amt(d.paidAmount||d.amount)}</div></div>`).join('');
+}
+$('paidToggle').onclick = ()=>{ showPaid = !showPaid; renderDebts(); };
+function openDebt(d){
+  debtEditingId = d ? d.id : null;
+  $('debtTitle').textContent = d ? 'Edit' : 'Add to pay';
+  $('dDel').hidden = !d;
+  $('dName').value = d ? d.name : ''; $('dAmount').value = d ? d.amount : '';
+  $('dDue').value = d ? (d.due||'') : ''; $('dNote').value = d ? (d.note||'') : '';
+  $('debtBg').classList.add('open');
+}
+$('debtForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const amount = Math.round(parseFloat($('dAmount').value)*100)/100;
+  if(!(amount>0) || !$('dName').value.trim()) return;
+  const data = { name:$('dName').value.trim(), amount, due:$('dDue').value, note:$('dNote').value.trim() };
+  if(debtEditingId) Object.assign(debts.find(d=>d.id===debtEditingId), data);
+  else debts.push({ id:newId(), created:Date.now(), paid:false, ...data });
+  store(DKEY, debts); $('debtBg').classList.remove('open'); renderDebts();
+});
+$('dDel').onclick = ()=>{
+  const d = debts.find(x=>x.id===debtEditingId);
+  if(!confirm(d.paid ? 'Delete this? Its payment stays in your Outgoing history.' : 'Delete this?')) return;
+  debts = debts.filter(x=>x.id!==debtEditingId); store(DKEY,debts); $('debtBg').classList.remove('open'); renderDebts();
+};
+function openPaid(d){
+  payingId = d.id;
+  $('paidTitle').textContent = `Paid: ${d.name}`;
+  $('pAmount').value = d.amount; $('pDate').value = today;
+  $('pCat').innerHTML = Object.keys(CATS.out).map(c=>`<option value="${c}">${CATS.out[c]} ${label(c)}</option>`).join('');
+  $('pCat').value = 'Debt';
+  $('paidBg').classList.add('open');
+}
+$('paidForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const d = debts.find(x=>x.id===payingId);
+  const amount = Math.round(parseFloat($('pAmount').value)*100)/100;
+  if(!(amount>0) || !$('pDate').value) return;
+  const item = { id:newId(), created:Date.now(), type:'out', amount, desc:`Paid: ${d.name}`, cat:$('pCat').value, date:$('pDate').value, debtId:d.id };
+  items.push(item);
+  Object.assign(d, { paid:true, paidDate:item.date, paidAmount:amount, paidItemId:item.id });
+  store(KEY,items); store(DKEY,debts);
+  $('paidBg').classList.remove('open'); renderMoney();
+});
+$('payList').onclick = e=>{
+  const c = e.target.closest('[data-pay]'); if(c){ openPaid(debts.find(x=>x.id===c.dataset.pay)); return; }
+  const it = e.target.closest('[data-debt]'); if(it) openDebt(debts.find(x=>x.id===it.dataset.debt));
+};
+$('paidList').onclick = e=>{
+  const c = e.target.closest('[data-unpay]');
+  if(c){
+    const d = debts.find(x=>x.id===c.dataset.unpay);
+    if(!confirm('Mark as unpaid? Its payment will also be removed from Outgoing.')) return;
+    items = items.filter(i=>i.id!==d.paidItemId);
+    Object.assign(d, { paid:false, paidDate:'', paidAmount:0, paidItemId:'' });
+    store(KEY,items); store(DKEY,debts); renderMoney(); return;
+  }
+  const it = e.target.closest('[data-debt]'); if(it) openDebt(debts.find(x=>x.id===it.dataset.debt));
+};
+
 /* ---------- shared ---------- */
-$('addBtn').textContent = '＋ Add schedule';
-$('addBtn').onclick = ()=> tab==='sched' ? openEv(null) : openForm(null);
+function fabLabel(){ $('addBtn').textContent = tab==='sched' ? '＋ Add schedule' : (mview==='pay' ? '＋ Add to pay' : '＋ Add money'); }
+fabLabel();
+$('addBtn').onclick = ()=> tab==='sched' ? openEv(null) : (mview==='pay' ? openDebt(null) : openForm(null));
 document.querySelectorAll('[data-close]').forEach(b=> b.onclick = ()=>$(b.dataset.close).classList.remove('open'));
 document.querySelectorAll('.sheet-bg').forEach(bg=> bg.addEventListener('click', e=>{ if(e.target===bg) bg.classList.remove('open'); }));
 
 $('menuBtn').onclick = ()=>$('menuBg').classList.add('open');
 $('exportBtn').onclick = ()=>{
-  const blob = new Blob([JSON.stringify({app:'mangos-tracker',version:2,items,events},null,2)],{type:'application/json'});
+  const blob = new Blob([JSON.stringify({app:'mangos-tracker',version:3,items,events,debts},null,2)],{type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = `mangos-tracker-backup-${today}.json`;
   a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
@@ -602,9 +752,11 @@ $('fileIn').onchange = async e=>{
     const iIds = new Set(items.map(i=>i.id)), eIds = new Set(events.map(i=>i.id));
     const addI = inItems.filter(i=>i&&i.id&&(i.type==='in'||i.type==='out')&&i.amount>0&&okDate(i.date)&&!iIds.has(i.id));
     const addE = inEvents.filter(i=>i&&i.id&&i.title&&okDate(i.date)&&!eIds.has(i.id));
-    items = items.concat(addI); events = events.concat(addE);
-    store(KEY,items); store(EKEY,events); renderMoney(); renderCal();
-    alert(`Imported ${addI.length} money entr${addI.length===1?'y':'ies'} and ${addE.length} schedule${addE.length===1?'':'s'}.`);
+    const dIds = new Set(debts.map(i=>i.id));
+    const addD = (Array.isArray(data) ? [] : (data.debts||[])).filter(i=>i&&i.id&&i.name&&i.amount>0&&!dIds.has(i.id));
+    items = items.concat(addI); events = events.concat(addE); debts = debts.concat(addD);
+    store(KEY,items); store(EKEY,events); store(DKEY,debts); renderMoney(); renderCal();
+    alert(`Imported ${addI.length} money, ${addE.length} schedule and ${addD.length} to-pay entr${addI.length+addE.length+addD.length===1?'y':'ies'}.`);
     $('menuBg').classList.remove('open');
   }catch(err){ alert('That file is not a valid Mango\'s Tracker backup.'); }
   e.target.value = '';
