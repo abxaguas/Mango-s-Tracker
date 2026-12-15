@@ -602,7 +602,11 @@ $('fileIn').onchange = async e=>{
 renderCal(); renderMoney();
 
 if('serviceWorker' in navigator){
-  window.addEventListener('load', ()=> navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  window.addEventListener('load', ()=> navigator.serviceWorker.register('sw.js', {updateViaCache:'none'})
+    .then(r => r.update()).catch(()=>{}));
+  // When a new version takes over, reload once so it shows right away
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', ()=>{ if(!reloaded){ reloaded = true; location.reload(); } });
 }
 </script>
 </body>
