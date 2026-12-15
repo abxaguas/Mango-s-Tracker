@@ -92,9 +92,12 @@
   .empty div{font-size:26px;margin-bottom:4px}
 
   /* money summary */
-  .balance{background:linear-gradient(135deg,#FF8FB3,#F0548A);color:#fff;border-radius:22px;padding:20px;
+  .balance{position:relative;background:linear-gradient(135deg,#FF8FB3,#F0548A);color:#fff;border-radius:22px;padding:20px;
     box-shadow:0 8px 24px rgba(240,84,138,.25)}
   .balance small{opacity:.85;font-size:12px}
+  .eye{position:absolute;top:14px;right:14px;border:0;background:rgba(255,255,255,.18);width:32px;height:32px;
+    border-radius:10px;display:grid;place-items:center;color:#fff}
+  .eye svg{width:18px;height:18px}
   .balance .amt{font-size:30px;font-weight:700;margin:2px 0 14px;letter-spacing:-.5px}
   .split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .split div{background:rgba(255,255,255,.18);border-radius:14px;padding:10px 12px}
@@ -182,6 +185,7 @@
 
   <div id="m-sum">
     <div class="balance">
+      <button class="eye" id="eyeBtn" aria-label="Hide amounts"></button>
       <small>Balance this month</small>
       <div class="amt" id="bal">₱0.00</div>
       <div class="split">
@@ -315,6 +319,10 @@ function store(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){
 function fmtTime(t){ if(!t) return 'All day'; let [h,m]=t.split(':').map(Number); const ap=h<12?'AM':'PM'; h=h%12||12; return `${h}:${String(m).padStart(2,'0')} ${ap}`; }
 
 let items = load(KEY), events = load(EKEY);
+let hideAmt = (()=>{ try{ return localStorage.getItem('mangos-hide')==='1'; }catch(e){ return false; } })();
+const EYE_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 5.2A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.6 3.5M6.6 6.6C3.7 8.5 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M2 2l20 20"/></svg>';
+const amt = n => hideAmt ? '₱•••••' : peso(n);
 let tab = 'sched', mview = 'sum', filter = 'all', type = 'out';
 let editingId = null, evEditingId = null;
 const today = ymd(new Date());
@@ -501,15 +509,17 @@ function renderMoney(){
   const month = items.filter(i => i.date.startsWith(monthKey(mMonth)));
   const sIn = month.filter(i=>i.type==='in').reduce((a,i)=>a+i.amount,0);
   const sOut = month.filter(i=>i.type==='out').reduce((a,i)=>a+i.amount,0);
-  $('sumIn').textContent = peso(sIn); $('sumOut').textContent = peso(sOut);
-  $('bal').textContent = (sIn-sOut<0?'−':'') + peso(Math.abs(sIn-sOut));
+  $('sumIn').textContent = amt(sIn); $('sumOut').textContent = amt(sOut);
+  $('bal').textContent = hideAmt ? '₱•••••' : (sIn-sOut<0?'−':'') + peso(Math.abs(sIn-sOut));
+  $('eyeBtn').innerHTML = hideAmt ? EYE_OFF : EYE_OPEN;
+  $('eyeBtn').setAttribute('aria-label', hideAmt ? 'Show amounts' : 'Hide amounts');
 
   // category bars (outgoing)
   const byCat = {};
   month.filter(i=>i.type==='out').forEach(i=> byCat[i.cat] = (byCat[i.cat]||0) + i.amount);
   const cats = Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
   $('bars').innerHTML = cats.length ? cats.map(([c,v])=>`
-    <div class="bar"><div class="top"><span>${CATS.out[c]||'✨'} ${label(c)}</span><span>${peso(v)}</span></div>
+    <div class="bar"><div class="top"><span>${CATS.out[c]||'✨'} ${label(c)}</span><span>${amt(v)}</span></div>
     <div class="track"><div class="fill" style="width:${Math.max(4, v/sOut*100)}%"></div></div></div>`).join('')
     : '<div class="empty" style="padding:18px">No outgoing yet this month.</div>';
 
@@ -526,10 +536,11 @@ function renderMoney(){
     html += `<div class="item" data-id="${i.id}">
       <div class="dot ${i.type}">${CATS[i.type][i.cat]||'✨'}</div>
       <div class="meta"><b>${esc(i.desc || label(i.cat))}</b><small>${label(i.cat)}</small></div>
-      <div class="val ${i.type}">${i.type==='in'?'+':'−'}${peso(i.amount)}</div></div>`;
+      <div class="val ${i.type}">${hideAmt?'':(i.type==='in'?'+':'−')}${amt(i.amount)}</div></div>`;
   }
   $('list').innerHTML = html;
 }
+$('eyeBtn').onclick = ()=>{ hideAmt = !hideAmt; try{ localStorage.setItem('mangos-hide', hideAmt?'1':'0'); }catch(e){} renderMoney(); };
 $('mPrev').onclick = ()=>{ mMonth.setMonth(mMonth.getMonth()-1); renderMoney(); };
 $('mNext').onclick = ()=>{ mMonth.setMonth(mMonth.getMonth()+1); renderMoney(); };
 $('list').onclick = e=>{ const el=e.target.closest('.item'); if(el) openForm(items.find(i=>i.id===el.dataset.id)); };
@@ -605,8 +616,10 @@ if('serviceWorker' in navigator){
   window.addEventListener('load', ()=> navigator.serviceWorker.register('sw.js', {updateViaCache:'none'})
     .then(r => r.update()).catch(()=>{}));
   // When a new version takes over, reload once so it shows right away
+  // (only for updates — not the very first install)
+  const hadController = !!navigator.serviceWorker.controller;
   let reloaded = false;
-  navigator.serviceWorker.addEventListener('controllerchange', ()=>{ if(!reloaded){ reloaded = true; location.reload(); } });
+  navigator.serviceWorker.addEventListener('controllerchange', ()=>{ if(hadController && !reloaded){ reloaded = true; location.reload(); } });
 }
 </script>
 </body>
