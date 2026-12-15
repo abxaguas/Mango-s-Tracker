@@ -35,7 +35,14 @@
   .tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:14px;padding:4px;margin-bottom:16px}
   .tabs button{border:0;background:none;padding:10px;border-radius:11px;font-weight:700;font-size:14px;color:var(--muted)}
   .tabs button.on{background:var(--pink);color:#fff;box-shadow:0 4px 10px rgba(240,84,138,.25)}
-  .sub{display:flex;gap:6px;margin-bottom:12px}
+  .sub{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;scrollbar-width:none}
+  .sub::-webkit-scrollbar{display:none}
+  .chip{flex-shrink:0}
+  .pc{position:relative;background:linear-gradient(135deg,#FFB6CC,#F27AA3);color:#fff;border-radius:22px;padding:18px 20px;
+    box-shadow:0 8px 24px rgba(240,84,138,.18);margin-bottom:12px}
+  .pc small{opacity:.9;font-size:12px}
+  .pc .amt{font-size:28px;font-weight:700;margin:2px 0 12px;letter-spacing:-.5px}
+  .run{font-size:11px;color:var(--muted);font-weight:600;text-align:right;margin-top:2px}
   .chip{border:0;background:var(--card);color:var(--muted);padding:7px 14px;border-radius:999px;font-size:13px;font-weight:600}
   .chip.on{background:var(--pink-soft);color:var(--pink)}
   .page{display:none} .page.on{display:block}
@@ -67,6 +74,8 @@
   .time{width:58px;flex-shrink:0;font-size:12px;font-weight:700;color:var(--pink);line-height:1.35}
   .time small{display:block;font-weight:600;color:var(--muted);font-size:11px}
   .rep{color:var(--pink-mid);font-weight:700}
+  .item.rem .time{color:var(--muted)}
+  .bell{font-size:11px}
   /* switch + weekday picker */
   .switch-row{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);
     border-radius:12px;padding:10px 12px;margin-top:10px;font-size:15px}
@@ -187,6 +196,7 @@
     <button class="chip on" data-m="sum">Summary</button>
     <button class="chip" data-m="hist">History</button>
     <button class="chip" data-m="pay">To Pay</button>
+    <button class="chip" data-m="petty">Petty Cash</button>
   </div>
   <div class="month" id="mMonthBar">
     <button id="mPrev" aria-label="Previous month">‹</button>
@@ -215,6 +225,19 @@
       <button class="chip" data-f="out">Outgoing</button>
     </div>
     <div class="list" id="list"></div>
+  </div>
+
+  <div id="m-petty" hidden>
+    <div class="pc">
+      <button class="eye" id="eyeBtn3" aria-label="Hide amounts"></button>
+      <small>Petty cash on hand</small>
+      <div class="amt" id="pcBal">₱0.00</div>
+      <div class="split">
+        <div><small>↓ Replenished</small><b id="pcIn">₱0.00</b></div>
+        <div><small>↑ Spent</small><b id="pcOut">₱0.00</b></div>
+      </div>
+    </div>
+    <div class="list" id="pcList"></div>
   </div>
 
   <div id="m-pay" hidden>
@@ -262,14 +285,19 @@
     <h2 id="evTitle">New schedule</h2>
     <label for="evName">What</label>
     <input id="evName" type="text" maxlength="60" placeholder="e.g. Dentist, Pay bills" required>
-    <label for="evDate" id="evDateLbl">Date</label>
-    <input id="evDate" type="date" required>
+    <div class="row">
+      <div><label for="evDate" id="evDateLbl">From</label><input id="evDate" type="date" required></div>
+      <div id="toWrap"><label for="evTo">To (optional)</label><input id="evTo" type="date"></div>
+    </div>
     <div class="switch-row">All day
       <label class="switch" style="margin:0"><input type="checkbox" id="evAllDay"><span></span></label>
     </div>
+    <div class="switch-row">🔔 Reminder only
+      <label class="switch" style="margin:0"><input type="checkbox" id="evRem"><span></span></label>
+    </div>
     <div class="row" id="timeRow">
-      <div><label for="evTime">Start</label><input id="evTime" type="time"></div>
-      <div><label for="evEnd">End</label><input id="evEnd" type="time"></div>
+      <div><label for="evTime" id="evTimeLbl">Start</label><input id="evTime" type="time"></div>
+      <div id="endWrap"><label for="evEnd">End</label><input id="evEnd" type="time"></div>
     </div>
     <label for="evRepeat">Repeat</label>
     <select id="evRepeat">
@@ -320,6 +348,32 @@
   </form>
 </div>
 
+<!-- Petty cash form -->
+<div class="sheet-bg" id="pcBg">
+  <form class="sheet" id="pcForm" autocomplete="off">
+    <h2 id="pcTitle">Petty cash</h2>
+    <div class="toggle" id="pcToggle">
+      <button type="button" data-pt="in" class="in">↓ Replenish</button>
+      <button type="button" data-pt="out" class="out">↑ Expense</button>
+    </div>
+    <label for="pcAmount">Amount (₱)</label>
+    <input id="pcAmount" class="big" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required>
+    <label for="pcDesc">Description</label>
+    <input id="pcDesc" type="text" maxlength="60" placeholder="e.g. Bond paper, Lalamove">
+    <div class="row">
+      <div id="pcCatWrap"><label for="pcCat">Category</label><select id="pcCat"></select></div>
+      <div><label for="pcDate">Date</label><input id="pcDate" type="date" required></div>
+    </div>
+    <label for="pcRef">Receipt / OR no. (optional)</label>
+    <input id="pcRef" type="text" maxlength="30" placeholder="Optional">
+    <div class="actions">
+      <button type="button" class="btn danger" id="pcDel" hidden>Delete</button>
+      <button type="button" class="btn ghost" data-close="pcBg">Cancel</button>
+      <button type="submit" class="btn primary">Save</button>
+    </div>
+  </form>
+</div>
+
 <!-- Mark as paid -->
 <div class="sheet-bg" id="paidBg">
   <form class="sheet" id="paidForm" autocomplete="off">
@@ -356,7 +410,7 @@
     <button class="btn" id="exportBtn">⬇︎ Export backup (.json)</button>
     <button class="btn" id="importBtn">⬆︎ Import backup</button>
     <input type="file" id="fileIn" accept="application/json,.json" hidden>
-    <p class="note">Your money, schedules and to-pay list are saved only on this device. Export a backup now and then so you don't lose them.</p>
+    <p class="note">Your money, schedules, to-pay list and petty cash are saved only on this device. Export a backup now and then so you don't lose them.</p>
     <div class="actions"><button class="btn ghost" data-close="menuBg">Close</button></div>
   </div>
 </div>
@@ -374,13 +428,17 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const monthKey = d => ymd(d).slice(0,7);
+const shortDate = k => new Date(k+'T00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric',year: k.slice(0,4)===String(new Date().getFullYear())?undefined:'numeric'});
 const newId = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function load(k){ try{ return JSON.parse(localStorage.getItem(k)) || []; }catch(e){ return []; } }
 function store(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ alert('Could not save on this device.'); } }
 function fmtTime(t){ if(!t) return 'All day'; let [h,m]=t.split(':').map(Number); const ap=h<12?'AM':'PM'; h=h%12||12; return `${h}:${String(m).padStart(2,'0')} ${ap}`; }
 
 const DKEY = 'mangos-tracker-debts-v1';
-let items = load(KEY), events = load(EKEY), debts = load(DKEY);
+const PKEY = 'mangos-tracker-petty-v1';
+const PCATS = { Office_supplies:'📎', Transport:'🚕', Food:'🍱', Delivery:'📦', Repairs:'🔧', Other:'✨' };
+let items = load(KEY), events = load(EKEY), debts = load(DKEY), petty = load(PKEY);
+let pcType = 'out', pcEditingId = null;
 let debtEditingId = null, payingId = null, showPaid = false;
 let hideAmt = (()=>{ try{ return localStorage.getItem('mangos-hide')==='1'; }catch(e){ return false; } })();
 const EYE_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -405,8 +463,8 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
 document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
   mview = b.dataset.m;
   document.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', x===b));
-  $('m-sum').hidden = mview!=='sum'; $('m-hist').hidden = mview!=='hist'; $('m-pay').hidden = mview!=='pay';
-  $('mMonthBar').hidden = mview==='pay';
+  $('m-sum').hidden = mview!=='sum'; $('m-hist').hidden = mview!=='hist'; $('m-pay').hidden = mview!=='pay'; $('m-petty').hidden = mview!=='petty';
+  $('mMonthBar').hidden = mview==='pay' || mview==='petty';
   fabLabel();
 });
 document.querySelectorAll('[data-f]').forEach(c => c.onclick = () => {
@@ -417,10 +475,18 @@ document.querySelectorAll('[data-f]').forEach(c => c.onclick = () => {
 
 /* ---------- schedule ---------- */
 const DOW = d => new Date(d+'T00:00').getDay();
-function occursOn(e, k){
+const addDays = (k,n) => { const d = new Date(k+'T00:00'); d.setDate(d.getDate()+n); return ymd(d); };
+const spanOf = e => (e.endDate && e.endDate > e.date) ? Math.round((new Date(e.endDate+'T00:00') - new Date(e.date+'T00:00'))/864e5) : 0;
+function dayIndex(e, k){
+  if(e.skip && e.skip.includes(k)) return -1;
+  const n = spanOf(e);
+  for(let i=0;i<=n;i++) if(startsOn(e, addDays(k,-i))) return i;
+  return -1;
+}
+const occursOn = (e,k) => dayIndex(e,k) >= 0;
+function startsOn(e, k){
   if(k < e.date) return false;
   if(e.until && k > e.until) return false;
-  if(e.skip && e.skip.includes(k)) return false;
   const r = e.repeat || 'none';
   if(r==='none') return k===e.date;
   if(r==='daily') return true;
@@ -433,7 +499,8 @@ function occursOn(e, k){
   return false;
 }
 const isAllDay = e => e.allDay!==undefined ? e.allDay : !e.time;
-const isDone = (e,k) => (e.repeat && e.repeat!=='none') ? (e.doneDates||[]).includes(k) : !!e.done;
+const perDay = e => (e.repeat && e.repeat!=='none') || spanOf(e) > 0;
+const isDone = (e,k) => perDay(e) ? (e.doneDates||[]).includes(k) : !!e.done;
 const REP_LABEL = {daily:'Every day',weekdays:'Mon–Fri',weekly:'Weekly',monthly:'Monthly',yearly:'Yearly',custom:'Repeats'};
 function repText(e){
   if(e.repeat==='custom') return (e.days||[]).slice().sort().map(d=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d]).join(', ');
@@ -463,9 +530,12 @@ function renderDay(){
   $('selCount').textContent = list.length ? `${list.length} schedule${list.length>1?'s':''}` : '';
   $('evList').innerHTML = list.length ? list.map(e=>{
     const done = isDone(e,selDate);
-    const t = isAllDay(e) ? 'All day' : fmtTime(e.time) + (e.end?`<small>${fmtTime(e.end)}</small>`:'');
-    const sub = [e.repeat && e.repeat!=='none' ? `<span class="rep">↻ ${repText(e)}</span>` : '', e.note?esc(e.note):''].filter(Boolean).join(' · ');
-    return `<div class="item ${done?'done':''}" data-id="${e.id}">
+    const rem = e.kind==='reminder';
+    const t = (rem?'<span class="bell">🔔</span> ':'') + (isAllDay(e) ? (rem?'':'All day') : fmtTime(e.time) + (e.end&&!rem?`<small>${fmtTime(e.end)}</small>`:''));
+    const n = spanOf(e), di = dayIndex(e,selDate), st = addDays(selDate,-di);
+    const range = n ? `${shortDate(st)} – ${shortDate(addDays(st,n))} · Day ${di+1} of ${n+1}` : '';
+    const sub = [range, e.repeat && e.repeat!=='none' ? `<span class="rep">↻ ${repText(e)}</span>` : '', e.note?esc(e.note):''].filter(Boolean).join(' · ');
+    return `<div class="item ${done?'done':''} ${rem?'rem':''}" data-id="${e.id}">
       <div class="time">${t}</div>
       <div class="meta"><b>${esc(e.title)}</b>${sub?`<small>${sub}</small>`:''}</div>
       <button class="check" data-check="${e.id}" aria-label="Mark done">${done?'✓':''}</button>
@@ -485,7 +555,7 @@ $('evList').onclick = e => {
   const c = e.target.closest('[data-check]');
   if(c){
     const ev = events.find(x=>x.id===c.dataset.check);
-    if(ev.repeat && ev.repeat!=='none'){
+    if(perDay(ev)){
       ev.doneDates = ev.doneDates||[];
       const i = ev.doneDates.indexOf(selDate);
       i>=0 ? ev.doneDates.splice(i,1) : ev.doneDates.push(selDate);
@@ -497,14 +567,20 @@ $('evList').onclick = e => {
 
 let pickDays = [];
 function syncEvForm(){
-  const allDay = $('evAllDay').checked, rep = $('evRepeat').value;
+  const allDay = $('evAllDay').checked, rep = $('evRepeat').value, rem = $('evRem').checked;
   $('timeRow').hidden = allDay;
+  $('endWrap').hidden = rem;
+  $('toWrap').hidden = rem;
+  $('timeRow').style.gridTemplateColumns = rem ? '1fr' : '';
+  $('evTimeLbl').textContent = rem ? 'Time' : 'Start';
   $('evDays').hidden = rep!=='custom';
   $('untilRow').hidden = rep==='none';
-  $('evDateLbl').textContent = rep==='none' ? 'Date' : 'Starts on';
+  $('evDateLbl').textContent = rem ? 'Date' : (rep==='none' ? 'From' : 'Starts on');
   document.querySelectorAll('#evDays button').forEach(b=>b.classList.toggle('on', pickDays.includes(+b.dataset.wd)));
 }
 $('evAllDay').onchange = syncEvForm;
+$('evRem').onchange = syncEvForm;
+$('evDate').onchange = ()=>{ if($('evTo').value && $('evTo').value < $('evDate').value) $('evTo').value = ''; };
 $('evRepeat').onchange = ()=>{
   if($('evRepeat').value==='custom' && !pickDays.length) pickDays = [DOW($('evDate').value||selDate)];
   syncEvForm();
@@ -524,6 +600,8 @@ function openEv(ev){
   $('evDel').hidden = !ev;
   $('evName').value = ev ? ev.title : '';
   $('evDate').value = ev ? ev.date : selDate;
+  $('evTo').value = ev ? (ev.endDate||'') : '';
+  $('evRem').checked = ev ? ev.kind==='reminder' : false;
   $('evAllDay').checked = ev ? isAllDay(ev) : false;
   $('evTime').value = ev && !isAllDay(ev) ? (ev.time||'') : '';
   $('evEnd').value = ev && !isAllDay(ev) ? (ev.end||'') : '';
@@ -536,26 +614,30 @@ function openEv(ev){
 }
 $('evForm').addEventListener('submit', e=>{
   e.preventDefault();
-  const allDay = $('evAllDay').checked, rep = $('evRepeat').value;
-  const data = { title:$('evName').value.trim(), date:$('evDate').value, allDay,
-    time: allDay ? '' : $('evTime').value, end: allDay ? '' : $('evEnd').value,
+  const allDay = $('evAllDay').checked, rep = $('evRepeat').value, rem = $('evRem').checked;
+  const to = rem ? '' : $('evTo').value;
+  const data = { title:$('evName').value.trim(), date:$('evDate').value, endDate: (to && to > $('evDate').value) ? to : '',
+    kind: rem ? 'reminder' : 'event', allDay,
+    time: allDay ? '' : $('evTime').value, end: (allDay||rem) ? '' : $('evEnd').value,
     repeat: rep, days: rep==='custom' ? pickDays.slice().sort() : [],
     until: rep==='none' ? '' : $('evUntil').value, note:$('evNote').value.trim() };
   if(!data.title || !data.date) return;
-  if(!allDay && !data.time){ alert('Add a start time, or turn on All day.'); return; }
+  if(to && to < data.date){ alert('The "To" date is before the "From" date.'); return; }
+  if(!allDay && !data.time){ alert(rem ? 'Add a time, or turn on All day.' : 'Add a start time, or turn on All day.'); return; }
   if(data.end && data.time && data.end <= data.time){ alert('End time should be after the start time.'); return; }
   if(rep==='custom' && !data.days.length){ alert('Pick at least one day.'); return; }
   if(data.until && data.until < data.date){ alert('The end date is before the start date.'); return; }
   if(evEditingId) Object.assign(events.find(x=>x.id===evEditingId), data);
   else events.push({ id:newId(), done:false, doneDates:[], skip:[], ...data });
   store(EKEY, events);
-  if(rep==='none'){ selDate = data.date; const d = new Date(selDate+'T00:00'); cMonth = new Date(d.getFullYear(), d.getMonth(), 1); }
+  if(rep==='none' && !occursOn(data, selDate)){ selDate = data.date; const d = new Date(selDate+'T00:00'); cMonth = new Date(d.getFullYear(), d.getMonth(), 1); }
   $('evBg').classList.remove('open'); renderCal();
 });
 function afterDelete(){ store(EKEY,events); $('delBg').classList.remove('open'); $('evBg').classList.remove('open'); renderCal(); }
 $('evDel').onclick = ()=>{
   const ev = events.find(x=>x.id===evEditingId);
   if(ev.repeat && ev.repeat!=='none'){ $('delBg').classList.add('open'); return; }
+  if(spanOf(ev)){ if(!confirm(`Delete "${ev.title}" on all ${spanOf(ev)+1} days?`)) return; events = events.filter(x=>x.id!==evEditingId); afterDelete(); return; }
   if(!confirm('Delete this schedule?')) return;
   events = events.filter(x=>x.id!==evEditingId); afterDelete();
 };
@@ -576,8 +658,8 @@ function renderMoney(){
   const sOut = month.filter(i=>i.type==='out').reduce((a,i)=>a+i.amount,0);
   $('sumIn').textContent = amt(sIn); $('sumOut').textContent = amt(sOut);
   $('bal').textContent = hideAmt ? '₱•••••' : (sIn-sOut<0?'−':'') + peso(Math.abs(sIn-sOut));
-  ['eyeBtn','eyeBtn2'].forEach(id=>{ $(id).innerHTML = hideAmt ? EYE_OFF : EYE_OPEN; $(id).setAttribute('aria-label', hideAmt ? 'Show amounts' : 'Hide amounts'); });
-  renderDebts();
+  ['eyeBtn','eyeBtn2','eyeBtn3'].forEach(id=>{ $(id).innerHTML = hideAmt ? EYE_OFF : EYE_OPEN; $(id).setAttribute('aria-label', hideAmt ? 'Show amounts' : 'Hide amounts'); });
+  renderDebts(); renderPetty();
 
   // category bars (outgoing)
   const byCat = {};
@@ -606,6 +688,7 @@ function renderMoney(){
   $('list').innerHTML = html;
 }
 $('eyeBtn2').onclick = ()=>$('eyeBtn').click();
+$('eyeBtn3').onclick = ()=>$('eyeBtn').click();
 $('eyeBtn').onclick = ()=>{ hideAmt = !hideAmt; try{ localStorage.setItem('mangos-hide', hideAmt?'1':'0'); }catch(e){} renderMoney(); };
 $('mPrev').onclick = ()=>{ mMonth.setMonth(mMonth.getMonth()-1); renderMoney(); };
 $('mNext').onclick = ()=>{ mMonth.setMonth(mMonth.getMonth()+1); renderMoney(); };
@@ -645,7 +728,7 @@ $('delBtn').onclick = ()=>{
 };
 
 /* ---------- to pay ---------- */
-const shortDate = k => new Date(k+'T00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric',year: k.slice(0,4)===today.slice(0,4)?undefined:'numeric'});
+const shortDate_old = k => new Date(k+'T00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric',year: k.slice(0,4)===today.slice(0,4)?undefined:'numeric'});
 function renderDebts(){
   const unpaid = debts.filter(d=>!d.paid).sort((a,b)=> (a.due||'9999').localeCompare(b.due||'9999') || a.created-b.created);
   const paid = debts.filter(d=>d.paid).sort((a,b)=> (b.paidDate||'').localeCompare(a.paidDate||''));
@@ -727,16 +810,70 @@ $('paidList').onclick = e=>{
   const it = e.target.closest('[data-debt]'); if(it) openDebt(debts.find(x=>x.id===it.dataset.debt));
 };
 
+/* ---------- petty cash ---------- */
+function renderPetty(){
+  const sorted = petty.slice().sort((a,b)=> a.date.localeCompare(b.date) || a.created-b.created);
+  let run = 0; const runAt = {};
+  for(const p of sorted){ run += p.type==='in' ? p.amount : -p.amount; runAt[p.id] = run; }
+  const pin = petty.filter(p=>p.type==='in').reduce((a,p)=>a+p.amount,0);
+  const pout = petty.filter(p=>p.type==='out').reduce((a,p)=>a+p.amount,0);
+  $('pcIn').textContent = amt(pin); $('pcOut').textContent = amt(pout);
+  $('pcBal').textContent = hideAmt ? '₱•••••' : (run<0?'−':'') + peso(Math.abs(run));
+  if(!petty.length){ $('pcList').innerHTML = '<div class="empty"><div>🦋</div>No petty cash yet. Start with a Replenish.</div>'; return; }
+  let html = '', last = '';
+  for(const p of sorted.slice().reverse()){
+    if(p.date !== last){ last = p.date; html += `<div class="day">${new Date(p.date+'T00:00').toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric',year:'numeric'})}</div>`; }
+    const icon = p.type==='in' ? '💰' : (PCATS[p.cat]||'✨');
+    const sub = [p.type==='in' ? 'Replenishment' : label(p.cat||'Other'), p.ref ? 'OR '+esc(p.ref) : ''].filter(Boolean).join(' · ');
+    html += `<div class="item" data-pc="${p.id}">
+      <div class="dot ${p.type}">${icon}</div>
+      <div class="meta"><b>${esc(p.desc || (p.type==='in'?'Replenishment':label(p.cat)))}</b><small>${sub}</small></div>
+      <div><div class="val ${p.type}">${hideAmt?'':(p.type==='in'?'+':'−')}${amt(p.amount)}</div><div class="run">bal ${hideAmt?'•••':(runAt[p.id]<0?'−':'')+peso(Math.abs(runAt[p.id]))}</div></div></div>`;
+  }
+  $('pcList').innerHTML = html;
+}
+function setPcType(t){
+  pcType = t;
+  document.querySelectorAll('#pcToggle button').forEach(b=>b.classList.toggle('on', b.dataset.pt===t));
+  $('pcCatWrap').style.visibility = t==='out' ? 'visible' : 'hidden';
+}
+document.querySelectorAll('#pcToggle button').forEach(b=> b.onclick = ()=>setPcType(b.dataset.pt));
+$('pcCat').innerHTML = Object.keys(PCATS).map(c=>`<option value="${c}">${PCATS[c]} ${label(c)}</option>`).join('');
+function openPc(p){
+  pcEditingId = p ? p.id : null;
+  $('pcTitle').textContent = p ? 'Edit petty cash' : 'Petty cash';
+  $('pcDel').hidden = !p;
+  setPcType(p ? p.type : (petty.length ? 'out' : 'in'));
+  $('pcAmount').value = p ? p.amount : ''; $('pcDesc').value = p ? (p.desc||'') : '';
+  $('pcCat').value = p && p.cat ? p.cat : 'Office_supplies';
+  $('pcDate').value = p ? p.date : today; $('pcRef').value = p ? (p.ref||'') : '';
+  $('pcBg').classList.add('open');
+}
+$('pcForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const amount = Math.round(parseFloat($('pcAmount').value)*100)/100;
+  if(!(amount>0) || !$('pcDate').value) return;
+  const data = { type:pcType, amount, desc:$('pcDesc').value.trim(), cat: pcType==='out' ? $('pcCat').value : '', date:$('pcDate').value, ref:$('pcRef').value.trim() };
+  if(pcEditingId) Object.assign(petty.find(x=>x.id===pcEditingId), data);
+  else petty.push({ id:newId(), created:Date.now(), ...data });
+  store(PKEY, petty); $('pcBg').classList.remove('open'); renderPetty();
+});
+$('pcDel').onclick = ()=>{
+  if(!confirm('Delete this petty cash entry?')) return;
+  petty = petty.filter(x=>x.id!==pcEditingId); store(PKEY,petty); $('pcBg').classList.remove('open'); renderPetty();
+};
+$('pcList').onclick = e=>{ const it = e.target.closest('[data-pc]'); if(it) openPc(petty.find(x=>x.id===it.dataset.pc)); };
+
 /* ---------- shared ---------- */
-function fabLabel(){ $('addBtn').textContent = tab==='sched' ? '＋ Add schedule' : (mview==='pay' ? '＋ Add to pay' : '＋ Add money'); }
+function fabLabel(){ $('addBtn').textContent = tab==='sched' ? '＋ Add schedule' : (mview==='pay' ? '＋ Add to pay' : mview==='petty' ? '＋ Petty cash' : '＋ Add money'); }
 fabLabel();
-$('addBtn').onclick = ()=> tab==='sched' ? openEv(null) : (mview==='pay' ? openDebt(null) : openForm(null));
+$('addBtn').onclick = ()=> tab==='sched' ? openEv(null) : (mview==='pay' ? openDebt(null) : mview==='petty' ? openPc(null) : openForm(null));
 document.querySelectorAll('[data-close]').forEach(b=> b.onclick = ()=>$(b.dataset.close).classList.remove('open'));
 document.querySelectorAll('.sheet-bg').forEach(bg=> bg.addEventListener('click', e=>{ if(e.target===bg) bg.classList.remove('open'); }));
 
 $('menuBtn').onclick = ()=>$('menuBg').classList.add('open');
 $('exportBtn').onclick = ()=>{
-  const blob = new Blob([JSON.stringify({app:'mangos-tracker',version:3,items,events,debts},null,2)],{type:'application/json'});
+  const blob = new Blob([JSON.stringify({app:'mangos-tracker',version:4,items,events,debts,petty},null,2)],{type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = `mangos-tracker-backup-${today}.json`;
   a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
@@ -754,9 +891,11 @@ $('fileIn').onchange = async e=>{
     const addE = inEvents.filter(i=>i&&i.id&&i.title&&okDate(i.date)&&!eIds.has(i.id));
     const dIds = new Set(debts.map(i=>i.id));
     const addD = (Array.isArray(data) ? [] : (data.debts||[])).filter(i=>i&&i.id&&i.name&&i.amount>0&&!dIds.has(i.id));
-    items = items.concat(addI); events = events.concat(addE); debts = debts.concat(addD);
-    store(KEY,items); store(EKEY,events); store(DKEY,debts); renderMoney(); renderCal();
-    alert(`Imported ${addI.length} money, ${addE.length} schedule and ${addD.length} to-pay entr${addI.length+addE.length+addD.length===1?'y':'ies'}.`);
+    const pIds = new Set(petty.map(i=>i.id));
+    const addP = (Array.isArray(data) ? [] : (data.petty||[])).filter(i=>i&&i.id&&(i.type==='in'||i.type==='out')&&i.amount>0&&okDate(i.date)&&!pIds.has(i.id));
+    items = items.concat(addI); events = events.concat(addE); debts = debts.concat(addD); petty = petty.concat(addP);
+    store(KEY,items); store(EKEY,events); store(DKEY,debts); store(PKEY,petty); renderMoney(); renderCal();
+    alert(`Imported: ${addI.length} money, ${addE.length} schedule, ${addD.length} to-pay, ${addP.length} petty cash.`);
     $('menuBg').classList.remove('open');
   }catch(err){ alert('That file is not a valid Mango\'s Tracker backup.'); }
   e.target.value = '';
