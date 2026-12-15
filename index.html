@@ -23,68 +23,101 @@
   html,body{background:var(--bg)}
   body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--text);
     max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 96px)}
-  header{display:flex;align-items:center;gap:10px;margin-bottom:16px}
-  header img{width:36px;height:36px;border-radius:10px}
-  header h1{font-size:19px;font-weight:700;letter-spacing:-.2px;flex:1}
+  button{font-family:inherit;cursor:pointer}
+  header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  header img{width:34px;height:34px;border-radius:10px}
+  header h1{font-size:18px;font-weight:700;letter-spacing:-.2px;flex:1}
   .icon-btn{border:0;background:var(--card);width:36px;height:36px;border-radius:12px;color:var(--muted);
-    font-size:17px;display:grid;place-items:center;box-shadow:0 1px 3px rgba(240,84,138,.08);cursor:pointer}
+    font-size:17px;display:grid;place-items:center;box-shadow:0 1px 3px rgba(240,84,138,.08)}
 
-  .month{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-  .month span{font-weight:600;font-size:15px}
-  .month button{border:0;background:none;color:var(--pink);font-size:20px;padding:4px 10px;cursor:pointer}
+  /* main tabs */
+  .tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:14px;padding:4px;margin-bottom:16px}
+  .tabs button{border:0;background:none;padding:10px;border-radius:11px;font-weight:700;font-size:14px;color:var(--muted)}
+  .tabs button.on{background:var(--pink);color:#fff;box-shadow:0 4px 10px rgba(240,84,138,.25)}
+  .sub{display:flex;gap:6px;margin-bottom:12px}
+  .chip{border:0;background:var(--card);color:var(--muted);padding:7px 14px;border-radius:999px;font-size:13px;font-weight:600}
+  .chip.on{background:var(--pink-soft);color:var(--pink)}
+  .page{display:none} .page.on{display:block}
 
+  .month{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .month span{font-weight:700;font-size:15px}
+  .month button{border:0;background:none;color:var(--pink);font-size:22px;padding:2px 10px}
+
+  /* calendar */
+  .cal{background:var(--card);border-radius:22px;padding:12px 10px 10px;box-shadow:0 4px 18px rgba(240,84,138,.08)}
+  .wk,.grid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+  .wk div{font-size:11px;font-weight:700;color:var(--muted);padding:4px 0 8px}
+  .grid button{border:0;background:none;aspect-ratio:1;border-radius:12px;font-size:14px;color:var(--text);
+    position:relative;display:flex;align-items:center;justify-content:center}
+  .grid button.other{color:#D9C2CB}
+  .grid button.today{color:var(--pink);font-weight:800}
+  .grid button.sel{background:var(--pink);color:#fff;font-weight:700}
+  .grid button i{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:var(--pink-mid)}
+  .grid button.sel i{background:#fff}
+  .dayhead{display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 8px}
+  .dayhead b{font-size:15px} .dayhead small{color:var(--muted);font-size:12px}
+
+  .list{background:var(--card);border-radius:var(--r);overflow:hidden}
+  .day{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;padding:12px 14px 4px}
+  .item{display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+  .item:last-child{border-bottom:0}
+  .dot{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:16px;flex-shrink:0}
+  .dot.in{background:var(--in-soft)} .dot.out{background:var(--out-soft)}
+  .time{width:52px;flex-shrink:0;font-size:12px;font-weight:700;color:var(--pink)}
+  .meta{flex:1;min-width:0}
+  .meta b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .meta small{font-size:12px;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item.done .meta b{text-decoration:line-through;color:var(--muted)}
+  .check{width:24px;height:24px;border-radius:8px;border:2px solid var(--pink-mid);background:none;flex-shrink:0;
+    color:#fff;font-size:13px;display:grid;place-items:center}
+  .item.done .check{background:var(--pink-mid)}
+  .val{font-weight:700;font-size:14px;white-space:nowrap}
+  .val.in{color:var(--in)} .val.out{color:var(--out)}
+  .empty{text-align:center;color:var(--muted);font-size:14px;padding:28px 16px}
+  .empty div{font-size:26px;margin-bottom:4px}
+
+  /* money summary */
   .balance{background:linear-gradient(135deg,#FF8FB3,#F0548A);color:#fff;border-radius:22px;padding:20px;
-    box-shadow:0 8px 24px rgba(240,84,138,.25);margin-bottom:12px}
-  .balance small{opacity:.85;font-size:12px;letter-spacing:.3px}
+    box-shadow:0 8px 24px rgba(240,84,138,.25)}
+  .balance small{opacity:.85;font-size:12px}
   .balance .amt{font-size:30px;font-weight:700;margin:2px 0 14px;letter-spacing:-.5px}
   .split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .split div{background:rgba(255,255,255,.18);border-radius:14px;padding:10px 12px}
   .split small{display:block;font-size:11px;opacity:.9}
   .split b{font-size:15px}
-
-  .filters{display:flex;gap:6px;margin:16px 0 8px}
-  .chip{border:0;background:var(--card);color:var(--muted);padding:7px 14px;border-radius:999px;font-size:13px;
-    font-weight:600;cursor:pointer}
-  .chip.on{background:var(--pink);color:#fff}
-
-  .list{background:var(--card);border-radius:var(--r);overflow:hidden}
-  .day{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;padding:12px 14px 4px}
-  .item{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer}
-  .item:last-child{border-bottom:0}
-  .dot{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:16px;flex-shrink:0}
-  .dot.in{background:var(--in-soft)} .dot.out{background:var(--out-soft)}
-  .meta{flex:1;min-width:0}
-  .meta b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .meta small{font-size:12px;color:var(--muted)}
-  .val{font-weight:700;font-size:14px;white-space:nowrap}
-  .val.in{color:var(--in)} .val.out{color:var(--out)}
-  .empty{text-align:center;color:var(--muted);font-size:14px;padding:36px 16px}
-  .empty div{font-size:30px;margin-bottom:6px}
+  .sect{font-size:13px;font-weight:700;color:var(--muted);margin:18px 2px 8px}
+  .bars{background:var(--card);border-radius:var(--r);padding:6px 14px}
+  .bar{padding:9px 0}
+  .bar .top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}
+  .bar .top span:last-child{font-weight:700}
+  .bar .track{height:6px;background:var(--pink-soft);border-radius:99px;overflow:hidden}
+  .bar .fill{height:100%;background:var(--pink-mid);border-radius:99px}
 
   .fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 20px);
     border:0;background:var(--pink);color:#fff;font-size:15px;font-weight:700;padding:14px 28px;border-radius:999px;
-    box-shadow:0 8px 20px rgba(240,84,138,.35);cursor:pointer}
+    box-shadow:0 8px 20px rgba(240,84,138,.35);white-space:nowrap}
 
+  /* sheets */
   .sheet-bg{position:fixed;inset:0;background:rgba(74,43,54,.35);display:none;align-items:flex-end;justify-content:center;z-index:10}
   .sheet-bg.open{display:flex}
-  .sheet{background:var(--bg);width:100%;max-width:480px;border-radius:24px 24px 0 0;
+  .sheet{background:var(--bg);width:100%;max-width:480px;border-radius:24px 24px 0 0;max-height:92vh;overflow:auto;
     padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);animation:up .22s ease}
   @keyframes up{from{transform:translateY(40px);opacity:0}}
   .sheet h2{font-size:16px;margin-bottom:12px}
-  .toggle{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:14px;padding:4px;margin-bottom:12px}
-  .toggle button{border:0;background:none;padding:10px;border-radius:11px;font-weight:700;font-size:14px;color:var(--muted);cursor:pointer}
+  .toggle{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:14px;padding:4px;margin-bottom:6px}
+  .toggle button{border:0;background:none;padding:10px;border-radius:11px;font-weight:700;font-size:14px;color:var(--muted)}
   .toggle button.on.in{background:var(--in-soft);color:var(--in)}
   .toggle button.on.out{background:var(--out-soft);color:var(--out)}
   label{display:block;font-size:12px;color:var(--muted);font-weight:600;margin:10px 0 5px}
   input,select{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px;
-    font-size:16px;color:var(--text);font-family:inherit;outline:none;-webkit-appearance:none;appearance:none}
+    font-size:16px;color:var(--text);font-family:inherit;outline:none;-webkit-appearance:none;appearance:none;min-height:46px}
   input:focus,select:focus{border-color:var(--pink-mid)}
+  input::placeholder{color:#D3B3BF}
   .big{font-size:24px;font-weight:700;-moz-appearance:textfield}
   .big::-webkit-outer-spin-button,.big::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-  input::placeholder{color:#D3B3BF}
   .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .actions{display:flex;gap:10px;margin-top:16px}
-  .btn{flex:1;border:0;border-radius:14px;padding:14px;font-size:15px;font-weight:700;cursor:pointer}
+  .btn{flex:1;border:0;border-radius:14px;padding:14px;font-size:15px;font-weight:700}
   .btn.primary{background:var(--pink);color:#fff}
   .btn.ghost{background:var(--card);color:var(--muted)}
   .btn.danger{background:var(--out-soft);color:var(--out);flex:0 0 auto;padding:14px 18px}
@@ -100,32 +133,64 @@
   <button class="icon-btn" id="menuBtn" aria-label="Menu">⋯</button>
 </header>
 
-<div class="month">
-  <button id="prev" aria-label="Previous month">‹</button>
-  <span id="monthLabel"></span>
-  <button id="next" aria-label="Next month">›</button>
-</div>
+<nav class="tabs">
+  <button data-tab="sched" class="on">Schedule</button>
+  <button data-tab="money">Money</button>
+</nav>
 
-<section class="balance">
-  <small>Balance this month</small>
-  <div class="amt" id="bal">₱0.00</div>
-  <div class="split">
-    <div><small>↓ Incoming</small><b id="sumIn">₱0.00</b></div>
-    <div><small>↑ Outgoing</small><b id="sumOut">₱0.00</b></div>
+<!-- ================= SCHEDULE ================= -->
+<section class="page on" id="page-sched">
+  <div class="cal">
+    <div class="month">
+      <button id="cPrev" aria-label="Previous month">‹</button>
+      <span id="cLabel"></span>
+      <button id="cNext" aria-label="Next month">›</button>
+    </div>
+    <div class="wk"><div>S</div><div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div>S</div></div>
+    <div class="grid" id="calGrid"></div>
+  </div>
+  <div class="dayhead"><b id="selLabel"></b><small id="selCount"></small></div>
+  <div class="list" id="evList"></div>
+</section>
+
+<!-- ================= MONEY ================= -->
+<section class="page" id="page-money">
+  <div class="sub">
+    <button class="chip on" data-m="sum">Summary</button>
+    <button class="chip" data-m="hist">History</button>
+  </div>
+  <div class="month">
+    <button id="mPrev" aria-label="Previous month">‹</button>
+    <span id="mLabel"></span>
+    <button id="mNext" aria-label="Next month">›</button>
+  </div>
+
+  <div id="m-sum">
+    <div class="balance">
+      <small>Balance this month</small>
+      <div class="amt" id="bal">₱0.00</div>
+      <div class="split">
+        <div><small>↓ Incoming</small><b id="sumIn">₱0.00</b></div>
+        <div><small>↑ Outgoing</small><b id="sumOut">₱0.00</b></div>
+      </div>
+    </div>
+    <div class="sect">Where it went</div>
+    <div class="bars" id="bars"></div>
+  </div>
+
+  <div id="m-hist" hidden>
+    <div class="sub">
+      <button class="chip on" data-f="all">All</button>
+      <button class="chip" data-f="in">Incoming</button>
+      <button class="chip" data-f="out">Outgoing</button>
+    </div>
+    <div class="list" id="list"></div>
   </div>
 </section>
 
-<div class="filters">
-  <button class="chip on" data-f="all">All</button>
-  <button class="chip" data-f="in">Incoming</button>
-  <button class="chip" data-f="out">Outgoing</button>
-</div>
-
-<div class="list" id="list"></div>
-
 <button class="fab" id="addBtn">＋ Add</button>
 
-<!-- Add / edit sheet -->
+<!-- Money form -->
 <div class="sheet-bg" id="formBg">
   <form class="sheet" id="form" autocomplete="off">
     <h2 id="formTitle">New entry</h2>
@@ -136,94 +201,211 @@
     <label for="amount">Amount (₱)</label>
     <input id="amount" class="big" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required>
     <label for="desc">Note</label>
-    <input id="desc" type="text" maxlength="60" placeholder="e.g. Salary, Groceries">
+    <input id="desc" type="text" maxlength="60" placeholder="e.g. Salary, SM Grocery">
     <div class="row">
       <div><label for="cat">Category</label><select id="cat"></select></div>
       <div><label for="date">Date</label><input id="date" type="date" required></div>
     </div>
     <div class="actions">
       <button type="button" class="btn danger" id="delBtn" hidden>Delete</button>
-      <button type="button" class="btn ghost" id="cancelBtn">Cancel</button>
+      <button type="button" class="btn ghost" data-close="formBg">Cancel</button>
       <button type="submit" class="btn primary">Save</button>
     </div>
   </form>
 </div>
 
-<!-- Menu sheet -->
+<!-- Schedule form -->
+<div class="sheet-bg" id="evBg">
+  <form class="sheet" id="evForm" autocomplete="off">
+    <h2 id="evTitle">New schedule</h2>
+    <label for="evName">What</label>
+    <input id="evName" type="text" maxlength="60" placeholder="e.g. Dentist, Pay bills" required>
+    <div class="row">
+      <div><label for="evDate">Date</label><input id="evDate" type="date" required></div>
+      <div><label for="evTime">Time (optional)</label><input id="evTime" type="time"></div>
+    </div>
+    <label for="evNote">Note</label>
+    <input id="evNote" type="text" maxlength="80" placeholder="Optional">
+    <div class="actions">
+      <button type="button" class="btn danger" id="evDel" hidden>Delete</button>
+      <button type="button" class="btn ghost" data-close="evBg">Cancel</button>
+      <button type="submit" class="btn primary">Save</button>
+    </div>
+  </form>
+</div>
+
+<!-- Menu -->
 <div class="sheet-bg" id="menuBg">
   <div class="sheet menu">
     <h2>Backup</h2>
     <button class="btn" id="exportBtn">⬇︎ Export backup (.json)</button>
     <button class="btn" id="importBtn">⬆︎ Import backup</button>
     <input type="file" id="fileIn" accept="application/json,.json" hidden>
-    <p class="note">Your entries are saved only on this device. Export a backup now and then so you don't lose them.</p>
-    <div class="actions"><button class="btn ghost" id="menuClose">Close</button></div>
+    <p class="note">Your money entries and schedules are saved only on this device. Export a backup now and then so you don't lose them.</p>
+    <div class="actions"><button class="btn ghost" data-close="menuBg">Close</button></div>
   </div>
 </div>
 
 <script>
-const KEY = 'mangos-tracker-v1';
+const KEY = 'mangos-tracker-v1';          // money (unchanged so old entries stay)
+const EKEY = 'mangos-tracker-events-v1';  // schedule
 const CATS = {
   in:  { Salary:'💼', Freelance:'💻', Gift:'🎁', Allowance:'💝', Other:'✨' },
-  out: { Food:'🍰', Transport:'🚕', Bills:'🧾', Shopping:'🛍️', Self_care:'🌸', Savings:'🐷', Other:'✨' }
+  out: { Food:'🍰', Groceries:'🛒', Transport:'🚕', Bills:'🧾', Shopping:'🛍️', Self_care:'🌸', Savings:'🐷', Other:'✨' }
 };
 const label = c => c.replace('_',' ');
 const peso = n => '₱' + n.toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
 const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const monthKey = d => ymd(d).slice(0,7);
+const newId = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function load(k){ try{ return JSON.parse(localStorage.getItem(k)) || []; }catch(e){ return []; } }
+function store(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ alert('Could not save on this device.'); } }
+function fmtTime(t){ if(!t) return 'All day'; let [h,m]=t.split(':').map(Number); const ap=h<12?'AM':'PM'; h=h%12||12; return `${h}:${String(m).padStart(2,'0')} ${ap}`; }
 
-let items = load();
-let view = new Date(); view.setDate(1);
-let filter = 'all';
-let type = 'out';
-let editingId = null;
+let items = load(KEY), events = load(EKEY);
+let tab = 'sched', mview = 'sum', filter = 'all', type = 'out';
+let editingId = null, evEditingId = null;
+const today = ymd(new Date());
+let selDate = today;
+let cMonth = new Date(); cMonth.setDate(1);
+let mMonth = new Date(); mMonth.setDate(1);
 
-function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || []; }catch(e){ return []; } }
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(items)); }catch(e){ alert('Could not save on this device.'); } }
-function todayStr(){ const d=new Date(); return new Date(d - d.getTimezoneOffset()*6e4).toISOString().slice(0,10); }
-function monthKey(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0'); }
+/* ---------- tabs ---------- */
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  tab = b.dataset.tab;
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x===b));
+  $('page-sched').classList.toggle('on', tab==='sched');
+  $('page-money').classList.toggle('on', tab==='money');
+  $('addBtn').textContent = tab==='sched' ? '＋ Add schedule' : '＋ Add money';
+  window.scrollTo(0,0);
+});
+document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
+  mview = b.dataset.m;
+  document.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', x===b));
+  $('m-sum').hidden = mview!=='sum'; $('m-hist').hidden = mview!=='hist';
+});
+document.querySelectorAll('[data-f]').forEach(c => c.onclick = () => {
+  filter = c.dataset.f;
+  document.querySelectorAll('[data-f]').forEach(x => x.classList.toggle('on', x===c));
+  renderMoney();
+});
 
-function render(){
-  $('monthLabel').textContent = view.toLocaleDateString('en-PH',{month:'long',year:'numeric'});
-  const mk = monthKey(view);
-  const month = items.filter(i => i.date.startsWith(mk));
+/* ---------- schedule ---------- */
+function renderCal(){
+  $('cLabel').textContent = cMonth.toLocaleDateString('en-PH',{month:'long',year:'numeric'});
+  const has = new Set(events.map(e=>e.date));
+  const start = new Date(cMonth); start.setDate(1 - cMonth.getDay());
+  let html = '';
+  for(let i=0;i<42;i++){
+    const d = new Date(start); d.setDate(start.getDate()+i);
+    const k = ymd(d);
+    const cls = [d.getMonth()!==cMonth.getMonth()?'other':'', k===today?'today':'', k===selDate?'sel':''].join(' ');
+    html += `<button data-d="${k}" class="${cls}">${d.getDate()}${has.has(k)?'<i></i>':''}</button>`;
+    if(i===34 && d.getMonth()!==cMonth.getMonth()) break; // drop empty 6th row
+  }
+  $('calGrid').innerHTML = html;
+  renderDay();
+}
+function renderDay(){
+  const d = new Date(selDate+'T00:00');
+  $('selLabel').textContent = selDate===today ? 'Today' : d.toLocaleDateString('en-PH',{weekday:'long',month:'short',day:'numeric'});
+  const list = events.filter(e=>e.date===selDate).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+  $('selCount').textContent = list.length ? `${list.length} schedule${list.length>1?'s':''}` : '';
+  $('evList').innerHTML = list.length ? list.map(e=>`
+    <div class="item ${e.done?'done':''}" data-id="${e.id}">
+      <div class="time">${fmtTime(e.time)}</div>
+      <div class="meta"><b>${esc(e.title)}</b>${e.note?`<small>${esc(e.note)}</small>`:''}</div>
+      <button class="check" data-check="${e.id}" aria-label="Mark done">${e.done?'✓':''}</button>
+    </div>`).join('')
+    : '<div class="empty"><div>🦋</div>Nothing scheduled.</div>';
+}
+$('calGrid').onclick = e => {
+  const b = e.target.closest('button'); if(!b) return;
+  selDate = b.dataset.d;
+  const d = new Date(selDate+'T00:00');
+  if(d.getMonth()!==cMonth.getMonth()) cMonth = new Date(d.getFullYear(), d.getMonth(), 1);
+  renderCal();
+};
+$('cPrev').onclick = ()=>{ cMonth.setMonth(cMonth.getMonth()-1); renderCal(); };
+$('cNext').onclick = ()=>{ cMonth.setMonth(cMonth.getMonth()+1); renderCal(); };
+$('evList').onclick = e => {
+  const c = e.target.closest('[data-check]');
+  if(c){ const ev = events.find(x=>x.id===c.dataset.check); ev.done = !ev.done; store(EKEY,events); renderDay(); return; }
+  const it = e.target.closest('.item'); if(it) openEv(events.find(x=>x.id===it.dataset.id));
+};
+function openEv(ev){
+  evEditingId = ev ? ev.id : null;
+  $('evTitle').textContent = ev ? 'Edit schedule' : 'New schedule';
+  $('evDel').hidden = !ev;
+  $('evName').value = ev ? ev.title : '';
+  $('evDate').value = ev ? ev.date : selDate;
+  $('evTime').value = ev ? (ev.time||'') : '';
+  $('evNote').value = ev ? (ev.note||'') : '';
+  $('evBg').classList.add('open');
+}
+$('evForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const data = { title:$('evName').value.trim(), date:$('evDate').value, time:$('evTime').value, note:$('evNote').value.trim() };
+  if(!data.title || !data.date) return;
+  if(evEditingId) Object.assign(events.find(x=>x.id===evEditingId), data);
+  else events.push({ id:newId(), done:false, ...data });
+  store(EKEY, events);
+  selDate = data.date; const d = new Date(selDate+'T00:00'); cMonth = new Date(d.getFullYear(), d.getMonth(), 1);
+  $('evBg').classList.remove('open'); renderCal();
+});
+$('evDel').onclick = ()=>{
+  if(!confirm('Delete this schedule?')) return;
+  events = events.filter(x=>x.id!==evEditingId); store(EKEY,events); $('evBg').classList.remove('open'); renderCal();
+};
+
+/* ---------- money ---------- */
+function renderMoney(){
+  $('mLabel').textContent = mMonth.toLocaleDateString('en-PH',{month:'long',year:'numeric'});
+  const month = items.filter(i => i.date.startsWith(monthKey(mMonth)));
   const sIn = month.filter(i=>i.type==='in').reduce((a,i)=>a+i.amount,0);
   const sOut = month.filter(i=>i.type==='out').reduce((a,i)=>a+i.amount,0);
-  $('sumIn').textContent = peso(sIn);
-  $('sumOut').textContent = peso(sOut);
+  $('sumIn').textContent = peso(sIn); $('sumOut').textContent = peso(sOut);
   $('bal').textContent = (sIn-sOut<0?'−':'') + peso(Math.abs(sIn-sOut));
 
+  // category bars (outgoing)
+  const byCat = {};
+  month.filter(i=>i.type==='out').forEach(i=> byCat[i.cat] = (byCat[i.cat]||0) + i.amount);
+  const cats = Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+  $('bars').innerHTML = cats.length ? cats.map(([c,v])=>`
+    <div class="bar"><div class="top"><span>${CATS.out[c]||'✨'} ${label(c)}</span><span>${peso(v)}</span></div>
+    <div class="track"><div class="fill" style="width:${Math.max(4, v/sOut*100)}%"></div></div></div>`).join('')
+    : '<div class="empty" style="padding:18px">No outgoing yet this month.</div>';
+
+  // history
   const shown = month.filter(i => filter==='all' || i.type===filter)
     .sort((a,b)=> b.date.localeCompare(a.date) || b.created - a.created);
-  const list = $('list');
-  if(!shown.length){
-    list.innerHTML = '<div class="empty"><div>🦋</div>No entries yet. Tap <b>Add</b> to start.</div>';
-    return;
-  }
-  let html = '', lastDay = '';
+  if(!shown.length){ $('list').innerHTML = '<div class="empty"><div>🦋</div>No entries yet.</div>'; return; }
+  let html = '', last = '';
   for(const i of shown){
-    if(i.date !== lastDay){
-      lastDay = i.date;
-      const d = new Date(i.date+'T00:00');
-      html += `<div class="day">${d.toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric'})}</div>`;
+    if(i.date !== last){
+      last = i.date;
+      html += `<div class="day">${new Date(i.date+'T00:00').toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric'})}</div>`;
     }
-    const emoji = (CATS[i.type][i.cat]) || '✨';
     html += `<div class="item" data-id="${i.id}">
-      <div class="dot ${i.type}">${emoji}</div>
+      <div class="dot ${i.type}">${CATS[i.type][i.cat]||'✨'}</div>
       <div class="meta"><b>${esc(i.desc || label(i.cat))}</b><small>${label(i.cat)}</small></div>
       <div class="val ${i.type}">${i.type==='in'?'+':'−'}${peso(i.amount)}</div></div>`;
   }
-  list.innerHTML = html;
+  $('list').innerHTML = html;
 }
-function esc(s){ return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+$('mPrev').onclick = ()=>{ mMonth.setMonth(mMonth.getMonth()-1); renderMoney(); };
+$('mNext').onclick = ()=>{ mMonth.setMonth(mMonth.getMonth()+1); renderMoney(); };
+$('list').onclick = e=>{ const el=e.target.closest('.item'); if(el) openForm(items.find(i=>i.id===el.dataset.id)); };
 
 function setType(t, keepCat){
   type = t;
   document.querySelectorAll('.toggle button').forEach(b=>b.classList.toggle('on', b.dataset.t===t));
-  const sel = $('cat');
-  sel.innerHTML = Object.keys(CATS[t]).map(c=>`<option value="${c}">${CATS[t][c]} ${label(c)}</option>`).join('');
-  if(keepCat && CATS[t][keepCat]) sel.value = keepCat;
+  $('cat').innerHTML = Object.keys(CATS[t]).map(c=>`<option value="${c}">${CATS[t][c]} ${label(c)}</option>`).join('');
+  if(keepCat && CATS[t][keepCat]) $('cat').value = keepCat;
 }
-
+document.querySelectorAll('.toggle button').forEach(b=> b.onclick = ()=>setType(b.dataset.t));
 function openForm(item){
   editingId = item ? item.id : null;
   $('formTitle').textContent = item ? 'Edit entry' : 'New entry';
@@ -231,53 +413,36 @@ function openForm(item){
   setType(item ? item.type : type, item && item.cat);
   $('amount').value = item ? item.amount : '';
   $('desc').value = item ? item.desc : '';
-  $('date').value = item ? item.date : todayStr();
+  $('date').value = item ? item.date : today;
   $('formBg').classList.add('open');
-  if(!item) setTimeout(()=>$('amount').focus(), 50);
 }
-function closeForm(){ $('formBg').classList.remove('open'); }
-
 $('form').addEventListener('submit', e=>{
   e.preventDefault();
   const amount = Math.round(parseFloat($('amount').value)*100)/100;
   if(!(amount>0)) return;
-  const data = { type, amount, desc: $('desc').value.trim(), cat: $('cat').value, date: $('date').value };
-  if(editingId){
-    Object.assign(items.find(i=>i.id===editingId), data);
-  } else {
-    items.push({ id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), created: Date.now(), ...data });
-  }
-  save();
-  const d = new Date(data.date+'T00:00'); view = new Date(d.getFullYear(), d.getMonth(), 1);
-  closeForm(); render();
+  const data = { type, amount, desc:$('desc').value.trim(), cat:$('cat').value, date:$('date').value };
+  if(editingId) Object.assign(items.find(i=>i.id===editingId), data);
+  else items.push({ id:newId(), created:Date.now(), ...data });
+  store(KEY, items);
+  const d = new Date(data.date+'T00:00'); mMonth = new Date(d.getFullYear(), d.getMonth(), 1);
+  $('formBg').classList.remove('open'); renderMoney();
 });
 $('delBtn').onclick = ()=>{
   if(!confirm('Delete this entry?')) return;
-  items = items.filter(i=>i.id!==editingId); save(); closeForm(); render();
+  items = items.filter(i=>i.id!==editingId); store(KEY,items); $('formBg').classList.remove('open'); renderMoney();
 };
-$('cancelBtn').onclick = closeForm;
-$('formBg').onclick = e=>{ if(e.target.id==='formBg') closeForm(); };
-document.querySelectorAll('.toggle button').forEach(b=> b.onclick = ()=>setType(b.dataset.t));
-$('addBtn').onclick = ()=>openForm(null);
-$('list').onclick = e=>{ const el=e.target.closest('.item'); if(el) openForm(items.find(i=>i.id===el.dataset.id)); };
 
-$('prev').onclick = ()=>{ view.setMonth(view.getMonth()-1); render(); };
-$('next').onclick = ()=>{ view.setMonth(view.getMonth()+1); render(); };
-document.querySelectorAll('.chip').forEach(c=> c.onclick = ()=>{
-  filter = c.dataset.f;
-  document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on', x===c));
-  render();
-});
+/* ---------- shared ---------- */
+$('addBtn').textContent = '＋ Add schedule';
+$('addBtn').onclick = ()=> tab==='sched' ? openEv(null) : openForm(null);
+document.querySelectorAll('[data-close]').forEach(b=> b.onclick = ()=>$(b.dataset.close).classList.remove('open'));
+document.querySelectorAll('.sheet-bg').forEach(bg=> bg.addEventListener('click', e=>{ if(e.target===bg) bg.classList.remove('open'); }));
 
-// Backup menu
 $('menuBtn').onclick = ()=>$('menuBg').classList.add('open');
-$('menuClose').onclick = ()=>$('menuBg').classList.remove('open');
-$('menuBg').onclick = e=>{ if(e.target.id==='menuBg') $('menuBg').classList.remove('open'); };
 $('exportBtn').onclick = ()=>{
-  const blob = new Blob([JSON.stringify({app:'mangos-tracker',version:1,items},null,2)],{type:'application/json'});
+  const blob = new Blob([JSON.stringify({app:'mangos-tracker',version:2,items,events},null,2)],{type:'application/json'});
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `mangos-tracker-backup-${todayStr()}.json`;
+  a.href = URL.createObjectURL(blob); a.download = `mangos-tracker-backup-${today}.json`;
   a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
 };
 $('importBtn').onclick = ()=>$('fileIn').click();
@@ -285,19 +450,21 @@ $('fileIn').onchange = async e=>{
   const f = e.target.files[0]; if(!f) return;
   try{
     const data = JSON.parse(await f.text());
-    const incoming = Array.isArray(data) ? data : data.items;
-    if(!Array.isArray(incoming)) throw 0;
-    const valid = incoming.filter(i=>i && i.id && (i.type==='in'||i.type==='out') && i.amount>0 && /^\d{4}-\d{2}-\d{2}$/.test(i.date));
-    const ids = new Set(items.map(i=>i.id));
-    const added = valid.filter(i=>!ids.has(i.id));
-    items = items.concat(added); save(); render();
-    alert(`Imported ${added.length} entr${added.length===1?'y':'ies'}.`);
+    const inItems = Array.isArray(data) ? data : (data.items||[]);
+    const inEvents = Array.isArray(data) ? [] : (data.events||[]);
+    const okDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s);
+    const iIds = new Set(items.map(i=>i.id)), eIds = new Set(events.map(i=>i.id));
+    const addI = inItems.filter(i=>i&&i.id&&(i.type==='in'||i.type==='out')&&i.amount>0&&okDate(i.date)&&!iIds.has(i.id));
+    const addE = inEvents.filter(i=>i&&i.id&&i.title&&okDate(i.date)&&!eIds.has(i.id));
+    items = items.concat(addI); events = events.concat(addE);
+    store(KEY,items); store(EKEY,events); renderMoney(); renderCal();
+    alert(`Imported ${addI.length} money entr${addI.length===1?'y':'ies'} and ${addE.length} schedule${addE.length===1?'':'s'}.`);
     $('menuBg').classList.remove('open');
   }catch(err){ alert('That file is not a valid Mango\'s Tracker backup.'); }
   e.target.value = '';
 };
 
-render();
+renderCal(); renderMoney();
 
 if('serviceWorker' in navigator){
   window.addEventListener('load', ()=> navigator.serviceWorker.register('sw.js').catch(()=>{}));
