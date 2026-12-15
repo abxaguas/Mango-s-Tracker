@@ -20,6 +20,7 @@
     --r:18px;
   }
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
   html,body{background:var(--bg)}
   body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--text);
     max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 96px)}
@@ -63,7 +64,21 @@
   .item:last-child{border-bottom:0}
   .dot{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:16px;flex-shrink:0}
   .dot.in{background:var(--in-soft)} .dot.out{background:var(--out-soft)}
-  .time{width:52px;flex-shrink:0;font-size:12px;font-weight:700;color:var(--pink)}
+  .time{width:58px;flex-shrink:0;font-size:12px;font-weight:700;color:var(--pink);line-height:1.35}
+  .time small{display:block;font-weight:600;color:var(--muted);font-size:11px}
+  .rep{color:var(--pink-mid);font-weight:700}
+  /* switch + weekday picker */
+  .switch-row{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);
+    border-radius:12px;padding:10px 12px;margin-top:10px;font-size:15px}
+  .switch{position:relative;width:46px;height:28px;flex-shrink:0}
+  .switch input{opacity:0;width:0;height:0;position:absolute}
+  .switch span{position:absolute;inset:0;background:#EAD3DC;border-radius:99px;transition:.2s}
+  .switch span::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+  .switch input:checked + span{background:var(--pink)}
+  .switch input:checked + span::after{transform:translateX(18px)}
+  .days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:8px}
+  .days button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 0;font-weight:700;font-size:13px;color:var(--muted)}
+  .days button.on{background:var(--pink);border-color:var(--pink);color:#fff}
   .meta{flex:1;min-width:0}
   .meta b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .meta small{font-size:12px;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -220,9 +235,33 @@
     <h2 id="evTitle">New schedule</h2>
     <label for="evName">What</label>
     <input id="evName" type="text" maxlength="60" placeholder="e.g. Dentist, Pay bills" required>
-    <div class="row">
-      <div><label for="evDate">Date</label><input id="evDate" type="date" required></div>
-      <div><label for="evTime">Time (optional)</label><input id="evTime" type="time"></div>
+    <label for="evDate" id="evDateLbl">Date</label>
+    <input id="evDate" type="date" required>
+    <div class="switch-row">All day
+      <label class="switch" style="margin:0"><input type="checkbox" id="evAllDay"><span></span></label>
+    </div>
+    <div class="row" id="timeRow">
+      <div><label for="evTime">Start</label><input id="evTime" type="time"></div>
+      <div><label for="evEnd">End</label><input id="evEnd" type="time"></div>
+    </div>
+    <label for="evRepeat">Repeat</label>
+    <select id="evRepeat">
+      <option value="none">Does not repeat</option>
+      <option value="daily">Every day</option>
+      <option value="weekdays">Every weekday (Mon–Fri)</option>
+      <option value="weekly">Every week</option>
+      <option value="monthly">Every month</option>
+      <option value="yearly">Every year</option>
+      <option value="custom">Pick days…</option>
+    </select>
+    <div class="days" id="evDays" hidden>
+      <button type="button" data-wd="0">S</button><button type="button" data-wd="1">M</button><button type="button" data-wd="2">T</button>
+      <button type="button" data-wd="3">W</button><button type="button" data-wd="4">T</button><button type="button" data-wd="5">F</button>
+      <button type="button" data-wd="6">S</button>
+    </div>
+    <div id="untilRow" hidden>
+      <label for="evUntil">Ends on (optional)</label>
+      <input id="evUntil" type="date">
     </div>
     <label for="evNote">Note</label>
     <input id="evNote" type="text" maxlength="80" placeholder="Optional">
@@ -232,6 +271,17 @@
       <button type="submit" class="btn primary">Save</button>
     </div>
   </form>
+</div>
+
+<!-- Delete repeating schedule -->
+<div class="sheet-bg" id="delBg">
+  <div class="sheet menu">
+    <h2>Delete repeating schedule</h2>
+    <button class="btn" id="delOne">Only this day</button>
+    <button class="btn" id="delFwd">This and following days</button>
+    <button class="btn" id="delAll">All days</button>
+    <div class="actions"><button class="btn ghost" data-close="delBg">Cancel</button></div>
+  </div>
 </div>
 
 <!-- Menu -->
@@ -293,17 +343,41 @@ document.querySelectorAll('[data-f]').forEach(c => c.onclick = () => {
 });
 
 /* ---------- schedule ---------- */
+const DOW = d => new Date(d+'T00:00').getDay();
+function occursOn(e, k){
+  if(k < e.date) return false;
+  if(e.until && k > e.until) return false;
+  if(e.skip && e.skip.includes(k)) return false;
+  const r = e.repeat || 'none';
+  if(r==='none') return k===e.date;
+  if(r==='daily') return true;
+  const wd = DOW(k);
+  if(r==='weekdays') return wd>=1 && wd<=5;
+  if(r==='weekly') return wd===DOW(e.date);
+  if(r==='custom') return (e.days||[]).includes(wd);
+  if(r==='monthly') return k.slice(8)===e.date.slice(8);
+  if(r==='yearly') return k.slice(5)===e.date.slice(5);
+  return false;
+}
+const isAllDay = e => e.allDay!==undefined ? e.allDay : !e.time;
+const isDone = (e,k) => (e.repeat && e.repeat!=='none') ? (e.doneDates||[]).includes(k) : !!e.done;
+const REP_LABEL = {daily:'Every day',weekdays:'Mon–Fri',weekly:'Weekly',monthly:'Monthly',yearly:'Yearly',custom:'Repeats'};
+function repText(e){
+  if(e.repeat==='custom') return (e.days||[]).slice().sort().map(d=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d]).join(', ');
+  return REP_LABEL[e.repeat]||'';
+}
+
 function renderCal(){
   $('cLabel').textContent = cMonth.toLocaleDateString('en-PH',{month:'long',year:'numeric'});
-  const has = new Set(events.map(e=>e.date));
   const start = new Date(cMonth); start.setDate(1 - cMonth.getDay());
   let html = '';
   for(let i=0;i<42;i++){
     const d = new Date(start); d.setDate(start.getDate()+i);
     const k = ymd(d);
+    const has = events.some(e=>occursOn(e,k));
     const cls = [d.getMonth()!==cMonth.getMonth()?'other':'', k===today?'today':'', k===selDate?'sel':''].join(' ');
-    html += `<button data-d="${k}" class="${cls}">${d.getDate()}${has.has(k)?'<i></i>':''}</button>`;
-    if(i===34 && d.getMonth()!==cMonth.getMonth()) break; // drop empty 6th row
+    html += `<button data-d="${k}" class="${cls}">${d.getDate()}${has?'<i></i>':''}</button>`;
+    if(i===34 && d.getMonth()!==cMonth.getMonth()) break;
   }
   $('calGrid').innerHTML = html;
   renderDay();
@@ -311,14 +385,18 @@ function renderCal(){
 function renderDay(){
   const d = new Date(selDate+'T00:00');
   $('selLabel').textContent = selDate===today ? 'Today' : d.toLocaleDateString('en-PH',{weekday:'long',month:'short',day:'numeric'});
-  const list = events.filter(e=>e.date===selDate).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+  const list = events.filter(e=>occursOn(e,selDate))
+    .sort((a,b)=> (isAllDay(b)-isAllDay(a)) || (a.time||'').localeCompare(b.time||''));
   $('selCount').textContent = list.length ? `${list.length} schedule${list.length>1?'s':''}` : '';
-  $('evList').innerHTML = list.length ? list.map(e=>`
-    <div class="item ${e.done?'done':''}" data-id="${e.id}">
-      <div class="time">${fmtTime(e.time)}</div>
-      <div class="meta"><b>${esc(e.title)}</b>${e.note?`<small>${esc(e.note)}</small>`:''}</div>
-      <button class="check" data-check="${e.id}" aria-label="Mark done">${e.done?'✓':''}</button>
-    </div>`).join('')
+  $('evList').innerHTML = list.length ? list.map(e=>{
+    const done = isDone(e,selDate);
+    const t = isAllDay(e) ? 'All day' : fmtTime(e.time) + (e.end?`<small>${fmtTime(e.end)}</small>`:'');
+    const sub = [e.repeat && e.repeat!=='none' ? `<span class="rep">↻ ${repText(e)}</span>` : '', e.note?esc(e.note):''].filter(Boolean).join(' · ');
+    return `<div class="item ${done?'done':''}" data-id="${e.id}">
+      <div class="time">${t}</div>
+      <div class="meta"><b>${esc(e.title)}</b>${sub?`<small>${sub}</small>`:''}</div>
+      <button class="check" data-check="${e.id}" aria-label="Mark done">${done?'✓':''}</button>
+    </div>`;}).join('')
     : '<div class="empty"><div>🦋</div>Nothing scheduled.</div>';
 }
 $('calGrid').onclick = e => {
@@ -332,8 +410,40 @@ $('cPrev').onclick = ()=>{ cMonth.setMonth(cMonth.getMonth()-1); renderCal(); };
 $('cNext').onclick = ()=>{ cMonth.setMonth(cMonth.getMonth()+1); renderCal(); };
 $('evList').onclick = e => {
   const c = e.target.closest('[data-check]');
-  if(c){ const ev = events.find(x=>x.id===c.dataset.check); ev.done = !ev.done; store(EKEY,events); renderDay(); return; }
+  if(c){
+    const ev = events.find(x=>x.id===c.dataset.check);
+    if(ev.repeat && ev.repeat!=='none'){
+      ev.doneDates = ev.doneDates||[];
+      const i = ev.doneDates.indexOf(selDate);
+      i>=0 ? ev.doneDates.splice(i,1) : ev.doneDates.push(selDate);
+    } else ev.done = !ev.done;
+    store(EKEY,events); renderDay(); return;
+  }
   const it = e.target.closest('.item'); if(it) openEv(events.find(x=>x.id===it.dataset.id));
+};
+
+let pickDays = [];
+function syncEvForm(){
+  const allDay = $('evAllDay').checked, rep = $('evRepeat').value;
+  $('timeRow').hidden = allDay;
+  $('evDays').hidden = rep!=='custom';
+  $('untilRow').hidden = rep==='none';
+  $('evDateLbl').textContent = rep==='none' ? 'Date' : 'Starts on';
+  document.querySelectorAll('#evDays button').forEach(b=>b.classList.toggle('on', pickDays.includes(+b.dataset.wd)));
+}
+$('evAllDay').onchange = syncEvForm;
+$('evRepeat').onchange = ()=>{
+  if($('evRepeat').value==='custom' && !pickDays.length) pickDays = [DOW($('evDate').value||selDate)];
+  syncEvForm();
+};
+document.querySelectorAll('#evDays button').forEach(b=> b.onclick = ()=>{
+  const d = +b.dataset.wd; pickDays = pickDays.includes(d) ? pickDays.filter(x=>x!==d) : pickDays.concat(d); syncEvForm();
+});
+$('evTime').onchange = ()=>{ // default end = start + 1h when empty
+  if(!$('evEnd').value && $('evTime').value){
+    let [h,m] = $('evTime').value.split(':').map(Number); h = Math.min(h+1,23);
+    $('evEnd').value = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+  }
 };
 function openEv(ev){
   evEditingId = ev ? ev.id : null;
@@ -341,24 +451,49 @@ function openEv(ev){
   $('evDel').hidden = !ev;
   $('evName').value = ev ? ev.title : '';
   $('evDate').value = ev ? ev.date : selDate;
-  $('evTime').value = ev ? (ev.time||'') : '';
+  $('evAllDay').checked = ev ? isAllDay(ev) : false;
+  $('evTime').value = ev && !isAllDay(ev) ? (ev.time||'') : '';
+  $('evEnd').value = ev && !isAllDay(ev) ? (ev.end||'') : '';
+  $('evRepeat').value = ev ? (ev.repeat||'none') : 'none';
+  pickDays = ev && ev.days ? ev.days.slice() : [];
+  $('evUntil').value = ev ? (ev.until||'') : '';
   $('evNote').value = ev ? (ev.note||'') : '';
+  syncEvForm();
   $('evBg').classList.add('open');
 }
 $('evForm').addEventListener('submit', e=>{
   e.preventDefault();
-  const data = { title:$('evName').value.trim(), date:$('evDate').value, time:$('evTime').value, note:$('evNote').value.trim() };
+  const allDay = $('evAllDay').checked, rep = $('evRepeat').value;
+  const data = { title:$('evName').value.trim(), date:$('evDate').value, allDay,
+    time: allDay ? '' : $('evTime').value, end: allDay ? '' : $('evEnd').value,
+    repeat: rep, days: rep==='custom' ? pickDays.slice().sort() : [],
+    until: rep==='none' ? '' : $('evUntil').value, note:$('evNote').value.trim() };
   if(!data.title || !data.date) return;
+  if(!allDay && !data.time){ alert('Add a start time, or turn on All day.'); return; }
+  if(data.end && data.time && data.end <= data.time){ alert('End time should be after the start time.'); return; }
+  if(rep==='custom' && !data.days.length){ alert('Pick at least one day.'); return; }
+  if(data.until && data.until < data.date){ alert('The end date is before the start date.'); return; }
   if(evEditingId) Object.assign(events.find(x=>x.id===evEditingId), data);
-  else events.push({ id:newId(), done:false, ...data });
+  else events.push({ id:newId(), done:false, doneDates:[], skip:[], ...data });
   store(EKEY, events);
-  selDate = data.date; const d = new Date(selDate+'T00:00'); cMonth = new Date(d.getFullYear(), d.getMonth(), 1);
+  if(rep==='none'){ selDate = data.date; const d = new Date(selDate+'T00:00'); cMonth = new Date(d.getFullYear(), d.getMonth(), 1); }
   $('evBg').classList.remove('open'); renderCal();
 });
+function afterDelete(){ store(EKEY,events); $('delBg').classList.remove('open'); $('evBg').classList.remove('open'); renderCal(); }
 $('evDel').onclick = ()=>{
+  const ev = events.find(x=>x.id===evEditingId);
+  if(ev.repeat && ev.repeat!=='none'){ $('delBg').classList.add('open'); return; }
   if(!confirm('Delete this schedule?')) return;
-  events = events.filter(x=>x.id!==evEditingId); store(EKEY,events); $('evBg').classList.remove('open'); renderCal();
+  events = events.filter(x=>x.id!==evEditingId); afterDelete();
 };
+$('delOne').onclick = ()=>{ const ev = events.find(x=>x.id===evEditingId); ev.skip = (ev.skip||[]).concat(selDate); afterDelete(); };
+$('delFwd').onclick = ()=>{
+  const ev = events.find(x=>x.id===evEditingId);
+  if(selDate <= ev.date){ events = events.filter(x=>x.id!==evEditingId); }
+  else { const d = new Date(selDate+'T00:00'); d.setDate(d.getDate()-1); ev.until = ymd(d); }
+  afterDelete();
+};
+$('delAll').onclick = ()=>{ events = events.filter(x=>x.id!==evEditingId); afterDelete(); };
 
 /* ---------- money ---------- */
 function renderMoney(){
