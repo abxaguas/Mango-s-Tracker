@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFF0F5"/>
+      <stop offset="1" stop-color="#FFD9E6"/>
+    </linearGradient>
+    <linearGradient id="heart" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF8FB3"/>
+      <stop offset="1" stop-color="#F0548A"/>
+    </linearGradient>
+    <linearGradient id="wing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FFC2D6"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- heart -->
+  <path d="M256 418 C 150 342, 92 286, 92 214 C 92 162, 132 126, 178 126 C 212 126, 240 144, 256 172 C 272 144, 300 126, 334 126 C 380 126, 420 162, 420 214 C 420 286, 362 342, 256 418 Z" fill="url(#heart)"/>
+  <path d="M150 196 C 154 170, 172 156, 192 154" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="14" stroke-linecap="round" fill="none"/>
+  <!-- butterfly perched top-right -->
+  <g transform="translate(352 138) rotate(18)">
+    <ellipse cx="-30" cy="-22" rx="34" ry="26" transform="rotate(-25 -30 -22)" fill="url(#wing)" stroke="#E2467E" stroke-width="5"/>
+    <ellipse cx="30" cy="-22" rx="34" ry="26" transform="rotate(25 30 -22)" fill="url(#wing)" stroke="#E2467E" stroke-width="5"/>
+    <ellipse cx="-22" cy="20" rx="22" ry="17" transform="rotate(25 -22 20)" fill="url(#wing)" stroke="#E2467E" stroke-width="5"/>
+    <ellipse cx="22" cy="20" rx="22" ry="17" transform="rotate(-25 22 20)" fill="url(#wing)" stroke="#E2467E" stroke-width="5"/>
+    <circle cx="-30" cy="-24" r="7" fill="#FF8FB3"/>
+    <circle cx="30" cy="-24" r="7" fill="#FF8FB3"/>
+    <rect x="-5" y="-36" width="10" height="66" rx="5" fill="#B8325F"/>
+    <path d="M-2 -36 C -8 -52, -16 -58, -24 -60 M2 -36 C 8 -52, 16 -58, 24 -60" stroke="#B8325F" stroke-width="4" stroke-linecap="round" fill="none"/>
+    <circle cx="-25" cy="-60" r="4" fill="#B8325F"/>
+    <circle cx="25" cy="-60" r="4" fill="#B8325F"/>
+  </g>
+</svg>
